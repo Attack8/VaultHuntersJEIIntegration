@@ -13,7 +13,6 @@ import iskallia.vault.config.entry.IntRangeEntry;
 import iskallia.vault.config.entry.LevelEntryList;
 import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
-import iskallia.vault.config.greed.GreedTraderConfig;
 import iskallia.vault.config.recipe.ForgeRecipesConfig;
 import iskallia.vault.core.data.key.PaletteKey;
 import iskallia.vault.core.vault.challenge.action.*;
@@ -727,21 +726,6 @@ public class JEIRecipeProvider {
         return goblins;
     }
 
-    protected static List<LabeledLootInfo> getRuneRewards() {
-        List<LabeledLootInfo> lootInfos = new ArrayList<>();
-//        String lastTable = null;
-//        for (LegacyLootTablesConfig.Level lvlEntry : ModConfigs.LOOT_TABLES.LEVELS) {
-//            LootTable lootTable = VaultRegistry.LOOT_TABLE.getKey(lvlEntry.RUNES_LOOT).get(Version.latest());
-//            if (lastTable != null && lastTable.equals(lootTable.getPath())) {
-//                continue;
-//            }
-//            lastTable = lootTable.getPath();
-//            lootInfos.add(LabeledLootInfo.of(processLegacyLootTable(lootTable), new TextComponent("Level "+lvlEntry.getLevel()+"+") , null));
-//        }
-
-        return lootInfos;
-    }
-
     protected static List<LabeledLootInfo> getRoyaleLoot() {
         List<LabeledLootInfo> lootInfos = new ArrayList<>();
         ModConfigs.ROYALE_LOOT.presets.forEach((lootTableId, weight) -> {
@@ -780,50 +764,6 @@ public class JEIRecipeProvider {
 
         });
         return recipes;
-    }
-
-    private static ItemStack createPreviewStack(GreedTraderConfig.TradeEntry entry, int greedTier, Random rand) {
-        if (entry.isRandomEtching()) {
-            ItemStack base = entry.getItemStack();
-            return base != null && !base.isEmpty() ? base.copy() : ItemStack.EMPTY;
-        }
-
-        ItemStack base = entry.getItemStack();
-        if (base != null && !base.isEmpty()) {
-            return base.copy();
-        }
-
-        String poolId = entry.getPoolId();
-        if (poolId != null && !poolId.isEmpty()) {
-            List<GreedTraderConfig.PoolEntry> poolEntries = ModConfigs.GREED_TRADER.getPoolEntries(poolId, greedTier);
-            GreedTraderConfig.PoolEntry chosen = pickWeightedPoolEntry(poolEntries, rand);
-            if (chosen != null) {
-                if ("item".equals(chosen.getType()) && chosen.getItemStack() != null && !chosen.getItemStack().isEmpty()) {
-                    return chosen.getItemStack().copy();
-                }
-            }
-        }
-
-        return ItemStack.EMPTY;
-    }
-
-    @Nullable
-    private static GreedTraderConfig.PoolEntry pickWeightedPoolEntry(List<GreedTraderConfig.PoolEntry> entries, Random rand) {
-        if (entries == null || entries.isEmpty()) {
-            return null;
-        }
-        int totalWeight = entries.stream().mapToInt(e -> Math.max(0, e.getWeight())).sum();
-        if (totalWeight <= 0) {
-            return null;
-        }
-        int roll = rand.nextInt(totalWeight);
-        for (GreedTraderConfig.PoolEntry entry : entries) {
-            roll -= Math.max(0, entry.getWeight());
-            if (roll < 0) {
-                return entry;
-            }
-        }
-        return entries.get(entries.size() - 1);
     }
 
     private static List<ItemStack> processLootTableEntry(LootTable.Entry entry, @Nullable String rollText) {

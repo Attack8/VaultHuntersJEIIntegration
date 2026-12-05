@@ -61,7 +61,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
     public static final RecipeType<LabeledLootInfo> CHALLENGE_ACTION_LOOT = RecipeType.create(JustEnoughVH.ID, "challenge_action_loot", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CHAMPION_LOOT = RecipeType.create(JustEnoughVH.ID, "champion_loot", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> DRAGON_GOBLINS = RecipeType.create(JustEnoughVH.ID, "dragon_goblins", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> RUNE_REWARDS = RecipeType.create(JustEnoughVH.ID, "rune_rewards", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> ROYALE_LOOT = RecipeType.create(JustEnoughVH.ID, "royale_loot", LabeledLootInfo.class);
 
     // Optional
@@ -98,7 +97,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ELITE_CONTROLLER), CHALLENGE_ACTION_LOOT);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.X_MARK_CONTROLLER), CHALLENGE_ACTION_LOOT);
         registration.addRecipeCatalyst(new ItemStack(ModItems.INSCRIPTION), DRAGON_GOBLINS);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.BOSS_RUNE), RUNE_REWARDS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ROYALE_CRATE), ROYALE_LOOT);
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
@@ -139,7 +137,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeRecyclerCategory(guiHelper, VAULT_RECYCLER, ModBlocks.VAULT_RECYCLER));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHALLENGE_ACTION_LOOT, ModBlocks.RAID_CONTROLLER));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHAMPION_LOOT, ModItems.SCAVENGER_TREASURE_GOBLET, new TextComponent("Champion Loot")));
-        registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, RUNE_REWARDS, ModItems.BOSS_RUNE, new TextComponent("Rune Rewards")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, ROYALE_LOOT, ModBlocks.ROYALE_CRATE, new TextComponent("Royale Loot")));
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
@@ -184,7 +181,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipes(CHAMPION_LOOT, getChampionLoot());
         registration.addRecipes(AUGMENT_STATION, getAugmentRecipes());
         registration.addRecipes(DRAGON_GOBLINS, getDragonGoblinDrops());
-        registration.addRecipes(RUNE_REWARDS, getRuneRewards());
         registration.addRecipes(ROYALE_LOOT, getRoyaleLoot());
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
