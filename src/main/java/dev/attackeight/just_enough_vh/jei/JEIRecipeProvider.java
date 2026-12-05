@@ -238,71 +238,130 @@ public class JEIRecipeProvider {
                 continue;
             }
 
-            int totalWeight = entries.stream()
-                    .filter(Objects::nonNull)
-                    .mapToInt(e -> Math.max(0, e.getWeight()))
-                    .sum();
+            String rarityName = formatRarityName(rarity);
 
-            List<List<ItemStack>> slots = new ArrayList<>();
-            for (BountyBoardRewardsConfig.Entry entry : entries) {
-                if (entry == null || entry.getWeight() <= 0) {
-                    continue;
+            int maxGreedInConfig = entries.stream()
+                    .mapToInt(e -> Math.max(0, ((BountyEntryAccessor) e).getMinGreedTier()))
+                    .max()
+                    .orElse(0);
+
+            for (int gTier = 1; gTier <= maxGreedInConfig; gTier++) {
+                int finalGTier = gTier;
+                List<BountyBoardRewardsConfig.Entry> greedEntries = entries.stream()
+                        .filter(e -> e != null && e.getWeight() > 0 && e.getItemStack() != null && !e.getItemStack().isEmpty())
+                        .filter(e -> ((BountyEntryAccessor) e).getMinGreedTier() == finalGTier && e.isOpenFor(100, finalGTier))
+                        .toList();
+
+                if (!greedEntries.isEmpty()) {
+                    addRewardPages(toReturn, rarityName, "Greed " + gTier + "+", greedEntries);
                 }
-
-                ItemStack baseStack = entry.getItemStack();
-                if (baseStack == null || baseStack.isEmpty()) {
-                    continue;
-                }
-
-                int minAmount = entry.getMinAmount();
-                int maxAmount = Math.max(minAmount, entry.getMaxAmount());
-
-                BountyEntryAccessor entryAccessor = (BountyEntryAccessor) entry;
-                int minLevel = entryAccessor.getMinLevel();
-                int maxLevel = entryAccessor.getMaxLevel();
-                int minGreedTier = entryAccessor.getMinGreedTier();
-
-                List<String> notes = new ArrayList<>();
-                if (maxLevel >= 0) {
-                    notes.add("Lv " + minLevel + "-" + maxLevel);
-                } else if (minLevel > 0) {
-                    notes.add("Lv " + minLevel + "+");
-                }
-                if (minGreedTier > 0) {
-                    notes.add("Greed " + minGreedTier + "+");
-                }
-                if (entry.scalesWithGreedTier()) {
-                    notes.add("Scales w/ Greed");
-                }
-                if (entry.isIdentified()) {
-                    notes.add("Identified");
-                }
-
-                String extraInfo = notes.isEmpty() ? null : String.join(" • ", notes);
-                ItemStack formatted = formatItemStack(
-                        baseStack.copy(),
-                        minAmount,
-                        maxAmount,
-                        entry.getWeight(),
-                        totalWeight,
-                        null,
-                        extraInfo
-                );
-
-                slots.add(List.of(formatted));
             }
 
-            if (!slots.isEmpty()) {
-                String rarityName = formatRarityName(rarity);
-                toReturn.add(new LabeledLootInfo(
-                        slots,
-                        new TextComponent("Bounty Reward - " + rarityName),
-                        new TextComponent("Weighted by rarity pool").withStyle(ChatFormatting.DARK_GRAY)
-                ));
+            List<BountyBoardRewardsConfig.Entry> levelEntries = entries.stream()
+                    .filter(e -> e != null && e.getWeight() > 0 && e.getItemStack() != null && !e.getItemStack().isEmpty())
+                    .filter(e -> ((BountyEntryAccessor) e).getMinGreedTier() <= 0)
+                    .toList();
+
+            if (levelEntries.isEmpty()) {
+                continue;
+            }
+
+            TreeSet<Integer> levelMilestones = new TreeSet<>();
+            levelMilestones.add(0);
+            for (BountyBoardRewardsConfig.Entry entry : levelEntries) {
+                BountyEntryAccessor entryAccessor = (BountyEntryAccessor) entry;
+                int minLvl = Math.max(0, entryAccessor.getMinLevel());
+                int maxLvl = entryAccessor.getMaxLevel();
+
+                levelMilestones.add(minLvl);
+                if (maxLvl >= 0) {
+                    levelMilestones.add(maxLvl + 1);
+                }
+            }
+
+            List<Integer> milestonesList = new ArrayList<>(levelMilestones);
+            Map<List<BountyBoardRewardsConfig.Entry>, List<String>> mergedSegments = new LinkedHashMap<>();
+
+            for (int i = 0; i < milestonesList.size(); i++) {
+                int startLvl = milestonesList.get(i);
+                int endLvl = (i + 1 < milestonesList.size()) ? milestonesList.get(i + 1) - 1 : -1;
+
+                List<BountyBoardRewardsConfig.Entry> openAtSegment = levelEntries.stream()
+                        .filter(e -> e.isOpenFor(startLvl, 0))
+                        .toList();
+
+                if (openAtSegment.isEmpty()) {
+                    continue;
+                }
+
+                String segmentLabel = (endLvl >= 0) ? "Lv " + startLvl + "-" + endLvl : "Lv " + startLvl + "+";
+                mergedSegments.computeIfAbsent(openAtSegment, k -> new ArrayList<>()).add(segmentLabel);
+            }
+
+            for (Map.Entry<List<BountyBoardRewardsConfig.Entry>, List<String>> segmentEntry : mergedSegments.entrySet()) {
+                List<BountyBoardRewardsConfig.Entry> bracketEntries = segmentEntry.getKey();
+                List<String> labels = segmentEntry.getValue();
+
+                String mergedLabel = formatMergedLabels(labels);
+                addRewardPages(toReturn, rarityName, mergedLabel, bracketEntries);
             }
         }
 
         return toReturn;
+    }
+
+    private static void addRewardPages(
+            List<LabeledLootInfo> toReturn,
+            String rarityName,
+            String categoryLabel,
+            List<BountyBoardRewardsConfig.Entry> entries
+    ) {
+        int totalWeight = entries.stream()
+                .mapToInt(e -> Math.max(0, e.getWeight()))
+                .sum();
+
+        if (totalWeight <= 0) return;
+
+        List<ItemStack> formattedStacks = new ArrayList<>();
+        for (BountyBoardRewardsConfig.Entry entry : entries) {
+            int minAmount = entry.getMinAmount();
+            int maxAmount = Math.max(minAmount, entry.getMaxAmount());
+
+            List<String> notes = new ArrayList<>();
+            if (entry.scalesWithGreedTier()) {
+                notes.add("Scales w/ Greed");
+            }
+
+            String extraInfo = notes.isEmpty() ? null : String.join(" • ", notes);
+            ItemStack formatted = formatItemStack(
+                    entry.getItemStack().copy(),
+                    minAmount,
+                    maxAmount,
+                    entry.getWeight(),
+                    totalWeight,
+                    null,
+                    extraInfo
+            );
+            formattedStacks.add(formatted);
+        }
+
+        if (!formattedStacks.isEmpty()) {
+            Component title = new TextComponent("Bounty Reward - " + rarityName + " (" + categoryLabel + ")");
+            toReturn.addAll(LabeledLootInfo.pages(formattedStacks, title, null));
+        }
+    }
+
+    private static String formatMergedLabels(List<String> labels) {
+        if (labels.size() == 1) {
+            return labels.get(0);
+        }
+        String first = labels.get(0);
+        String last = labels.get(labels.size() - 1);
+
+        String startPart = first.contains("-") ? first.split("-")[0] : first;
+        String endPart = last.contains("-") ? last.split("-")[1] : last;
+
+        return startPart + "-" + endPart.replace("Lv ", "");
     }
 
     private static String formatRarityName(VaultGearRarity rarity) {
