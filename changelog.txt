@@ -16,16 +16,16 @@ Added JEI Integration for the following blocks
 Just Enough VH v0.3
 Added JEI Integration for the following blocks
  - Bounty Table (Rewards)
-Fixed a bug where the regular VH recipes were not showing up
-Added chance and count tooltips to mystery box drops
-Combined recipe categories for items crafted in the same block (Tools and Jewels, Gear and Trinkets)
-Backend code cleanup
+ - Fixed a bug where the regular VH recipes were not showing up
+ - Added chance and count tooltips to mystery box drops
+ - Combined recipe categories for items crafted in the same block (Tools and Jewels, Gear and Trinkets)
+ - Backend code cleanup
 
 Just Enough VH v0.4
-Added integration for vault altar ingredients
+ - Added integration for vault altar ingredients
 
 Just Enough VH v0.4.1
-Small hotfix to fix Altar Ingredients and Bounty Rewards in VH u16
+ - Small hotfix to fix Altar Ingredients and Bounty Rewards in VH u16
 
 Just Enough VH v0.5
  - Add (optionally) Pandora's Box
