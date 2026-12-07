@@ -16,9 +16,9 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -26,7 +26,6 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class LabeledLootInfoRecipeCategory implements IRecipeCategory<LabeledLootInfo> {
-
     private static final ResourceLocation TEXTURE = VaultMod.id("textures/gui/jei/loot_info.png");
     private final RecipeType<LabeledLootInfo> recipeType;
     private final IDrawable background;
@@ -78,32 +77,59 @@ public class LabeledLootInfoRecipeCategory implements IRecipeCategory<LabeledLoo
         return recipeType.getRecipeClass();
     }
 
+    @Override
     public void setRecipe(IRecipeLayoutBuilder builder, LabeledLootInfo recipe, IFocusGroup focuses) {
-        List<List<ItemStack>> itemList = recipe.itemStackList();
-        int count = itemList.size();
+        List<List<ItemStack>> items = recipe.itemStackList();
+        int total = items.size();
 
-        for (int i = 0; i < count; ++i) {
-            if (itemList.get(i).size() == 1) {
-                ItemStack base = itemList.get(i).get(0);
-                ItemStack initialized = LootInitialization.initializeVaultLoot(base, 0);
+        final int columns = 9;
+        final int rows = 6;
+        final int visible = columns * rows;
 
-                if (initialized.equals(base)) { // didn't change - no random data
-                    builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(initialized));
-                } else {
-                    ItemStack[] variants = new ItemStack[10]; // changed - randomly generate 10 variants to loop through
-                    variants[0] = initialized;
-                    for (int n = 1; n < variants.length; n++) {
-                        variants[n] = LootInitialization.initializeVaultLoot(base, 0);
+        for (int slotIndex = 0; slotIndex < Math.min(total, visible); slotIndex++) {
+            int x = 1 + 18 * (slotIndex % columns);
+            int y = 1 + 18 * (slotIndex / columns);
+
+            List<ItemStack> rotating = new java.util.ArrayList<>();
+
+            for (int idx = slotIndex; idx < total; idx += visible) {
+                List<ItemStack> group = items.get(idx);
+                if (group == null || group.isEmpty()) continue;
+
+                if (group.size() == 1) {
+                    ItemStack base = group.get(0);
+                    ItemStack first = LootInitialization.initializeVaultLoot(base, 0);
+
+                    if (!first.equals(base)) {
+                        rotating.add(first);
+
+                        for (int n = 1; n < 10; n++) {
+                            rotating.add(LootInitialization.initializeVaultLoot(base, 0));
+                        }
+                    } else {
+                        rotating.add(first);
                     }
-                    builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(variants));
+                } else {
+
+                    for (ItemStack s : group) {
+                        rotating.add(LootInitialization.initializeVaultLoot(s, 0));
+                        if (rotating.size() >= 128) break;
+                    }
                 }
-            } else {
-                // list of items (eg. altar ingredient accepting all logs) - don't try to gen random list of items
-                builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(itemList.get(i).stream()
-                    .map( is -> LootInitialization.initializeVaultLoot(is, 0))));
+
+                if (rotating.size() >= 128) break;
             }
+
+            if (rotating.isEmpty()) {
+                ItemStack empty = new ItemStack(net.minecraft.world.item.Items.BARRIER);
+                empty.setHoverName(new TextComponent("Nothing"));
+                rotating.add(empty);
+            }
+
+            builder.addSlot(role, x, y).addItemStacks(rotating);
         }
     }
+
 
     @Override
     public void draw(LabeledLootInfo recipe, IRecipeSlotsView recipeSlotsView, PoseStack stack, double mouseX, double mouseY) {

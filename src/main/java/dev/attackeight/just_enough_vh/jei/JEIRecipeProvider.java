@@ -5,13 +5,14 @@ import dev.attackeight.just_enough_vh.mixin.accessors.*;
 import iskallia.vault.VaultMod;
 import iskallia.vault.config.*;
 import iskallia.vault.block.PlaceholderBlock;
+import iskallia.vault.config.bounty.BountyBoardConfig;
+import iskallia.vault.config.bounty.BountyBoardRewardsConfig;
 import iskallia.vault.config.entry.ChanceItemStackEntry;
 import iskallia.vault.config.entry.ConditionalChanceItemStackEntry;
 import iskallia.vault.config.entry.IntRangeEntry;
 import iskallia.vault.config.entry.LevelEntryList;
 import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
-import iskallia.vault.config.greed.GreedTraderConfig;
 import iskallia.vault.config.recipe.ForgeRecipesConfig;
 import iskallia.vault.core.data.key.PaletteKey;
 import iskallia.vault.core.vault.challenge.action.*;
@@ -39,7 +40,6 @@ import iskallia.vault.item.gear.RecyclableItem;
 import iskallia.vault.tags.ModItemTags;
 import iskallia.vault.task.ProgressConfiguredTask;
 import iskallia.vault.util.data.WeightedList;
-import iskallia.vault.world.data.PlayerGreedTraderData;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -208,25 +208,177 @@ public class JEIRecipeProvider {
 
     public static List<LabeledLootInfo> getBountyRewards() {
         List<LabeledLootInfo> toReturn = new ArrayList<>();
-        ModConfigs.REWARD_CONFIG.POOLS.forEach((id, entry) -> {
-            TreeMap<Integer, LabeledLootInfo> lootInfo = new TreeMap<>();
-            if (!id.equals("submission")) {
-                entry.forEach((minLevel, rewards) -> {
-                    AtomicInteger totalWeight = new AtomicInteger();
-                    List<ItemStack> results = new ArrayList<>();
-                    IntRangeEntry vaultExp = rewards.vaultExp;
-                    rewards.getItemPool().getPool().forEach(stack -> totalWeight.addAndGet(stack.weight));
-                    rewards.getItemPool().getPool().forEach(stack ->
-                        results.add(formatItemStack(stack.value.getMatchingStack(), stack.value.getMinCount(),
-                                stack.value.getMaxCount(), stack.weight, totalWeight.get())));
-                    lootInfo.put(minLevel, LabeledLootInfo.of(results,
-                            new TextComponent("Reward Pool: " + id + " Level: " + minLevel + "+"),
-                            new TextComponent("Vault Exp Reward: " + vaultExp.getMin() + "-" + vaultExp.getMax())));
-                });
+        BountyBoardRewardsConfig config = ModConfigs.BOUNTY_BOARD_REWARDS;
+        if (config == null) {
+            return toReturn;
+        }
+
+        BountyBoardRewardsConfigAccessor accessor = (BountyBoardRewardsConfigAccessor) config;
+        Map<VaultGearRarity, List<BountyBoardRewardsConfig.Entry>> rewardsByRarity = accessor.getRewardsByRarity();
+        if (rewardsByRarity == null || rewardsByRarity.isEmpty()) {
+            return toReturn;
+        }
+
+        List<VaultGearRarity> orderedRarities = new ArrayList<>();
+        for (VaultGearRarity rarity : BountyBoardConfig.REWARD_RARITIES) {
+            if (rewardsByRarity.containsKey(rarity)) {
+                orderedRarities.add(rarity);
             }
-            lootInfo.forEach((n,i) -> toReturn.add(i));
-        });
+        }
+        for (VaultGearRarity rarity : rewardsByRarity.keySet()) {
+            if (!orderedRarities.contains(rarity)) {
+                orderedRarities.add(rarity);
+            }
+        }
+
+        for (VaultGearRarity rarity : orderedRarities) {
+            List<BountyBoardRewardsConfig.Entry> entries = rewardsByRarity.get(rarity);
+            if (entries == null || entries.isEmpty()) {
+                continue;
+            }
+
+            String rarityName = formatRarityName(rarity);
+
+            int maxGreedInConfig = entries.stream()
+                    .mapToInt(e -> Math.max(0, ((BountyEntryAccessor) e).getMinGreedTier()))
+                    .max()
+                    .orElse(0);
+
+            for (int gTier = 1; gTier <= maxGreedInConfig; gTier++) {
+                int finalGTier = gTier;
+                List<BountyBoardRewardsConfig.Entry> greedEntries = entries.stream()
+                        .filter(e -> e != null && e.getWeight() > 0 && e.getItemStack() != null && !e.getItemStack().isEmpty())
+                        .filter(e -> ((BountyEntryAccessor) e).getMinGreedTier() == finalGTier && e.isOpenFor(100, finalGTier))
+                        .toList();
+
+                if (!greedEntries.isEmpty()) {
+                    addRewardPages(toReturn, rarityName, "Greed " + gTier + "+", greedEntries);
+                }
+            }
+
+            List<BountyBoardRewardsConfig.Entry> levelEntries = entries.stream()
+                    .filter(e -> e != null && e.getWeight() > 0 && e.getItemStack() != null && !e.getItemStack().isEmpty())
+                    .filter(e -> ((BountyEntryAccessor) e).getMinGreedTier() <= 0)
+                    .toList();
+
+            if (levelEntries.isEmpty()) {
+                continue;
+            }
+
+            TreeSet<Integer> levelMilestones = new TreeSet<>();
+            levelMilestones.add(0);
+            for (BountyBoardRewardsConfig.Entry entry : levelEntries) {
+                BountyEntryAccessor entryAccessor = (BountyEntryAccessor) entry;
+                int minLvl = Math.max(0, entryAccessor.getMinLevel());
+                int maxLvl = entryAccessor.getMaxLevel();
+
+                levelMilestones.add(minLvl);
+                if (maxLvl >= 0) {
+                    levelMilestones.add(maxLvl + 1);
+                }
+            }
+
+            List<Integer> milestonesList = new ArrayList<>(levelMilestones);
+            Map<List<BountyBoardRewardsConfig.Entry>, List<String>> mergedSegments = new LinkedHashMap<>();
+
+            for (int i = 0; i < milestonesList.size(); i++) {
+                int startLvl = milestonesList.get(i);
+                int endLvl = (i + 1 < milestonesList.size()) ? milestonesList.get(i + 1) - 1 : -1;
+
+                List<BountyBoardRewardsConfig.Entry> openAtSegment = levelEntries.stream()
+                        .filter(e -> e.isOpenFor(startLvl, 0))
+                        .toList();
+
+                if (openAtSegment.isEmpty()) {
+                    continue;
+                }
+
+                String segmentLabel = (endLvl >= 0) ? "Lv " + startLvl + "-" + endLvl : "Lv " + startLvl + "+";
+                mergedSegments.computeIfAbsent(openAtSegment, k -> new ArrayList<>()).add(segmentLabel);
+            }
+
+            for (Map.Entry<List<BountyBoardRewardsConfig.Entry>, List<String>> segmentEntry : mergedSegments.entrySet()) {
+                List<BountyBoardRewardsConfig.Entry> bracketEntries = segmentEntry.getKey();
+                List<String> labels = segmentEntry.getValue();
+
+                String mergedLabel = formatMergedLabels(labels);
+                addRewardPages(toReturn, rarityName, mergedLabel, bracketEntries);
+            }
+        }
+
         return toReturn;
+    }
+
+    private static void addRewardPages(
+            List<LabeledLootInfo> toReturn,
+            String rarityName,
+            String categoryLabel,
+            List<BountyBoardRewardsConfig.Entry> entries
+    ) {
+        int totalWeight = entries.stream()
+                .mapToInt(e -> Math.max(0, e.getWeight()))
+                .sum();
+
+        if (totalWeight <= 0) return;
+
+        List<ItemStack> formattedStacks = new ArrayList<>();
+        for (BountyBoardRewardsConfig.Entry entry : entries) {
+            int minAmount = entry.getMinAmount();
+            int maxAmount = Math.max(minAmount, entry.getMaxAmount());
+
+            List<String> notes = new ArrayList<>();
+            if (entry.scalesWithGreedTier()) {
+                notes.add("Scales w/ Greed");
+            }
+
+            String extraInfo = notes.isEmpty() ? null : String.join(" • ", notes);
+            ItemStack formatted = formatItemStack(
+                    entry.getItemStack().copy(),
+                    minAmount,
+                    maxAmount,
+                    entry.getWeight(),
+                    totalWeight,
+                    null,
+                    extraInfo
+            );
+            formattedStacks.add(formatted);
+        }
+
+        if (!formattedStacks.isEmpty()) {
+            Component title = new TextComponent("Bounty Reward - " + rarityName + " (" + categoryLabel + ")");
+            toReturn.addAll(LabeledLootInfo.pages(formattedStacks, title, null));
+        }
+    }
+
+    private static String formatMergedLabels(List<String> labels) {
+        if (labels.size() == 1) {
+            return labels.get(0);
+        }
+        String first = labels.get(0);
+        String last = labels.get(labels.size() - 1);
+
+        String startPart = first.contains("-") ? first.split("-")[0] : first;
+        String endPart = last.contains("-") ? last.split("-")[1] : last;
+
+        return startPart + "-" + endPart.replace("Lv ", "");
+    }
+
+    private static String formatRarityName(VaultGearRarity rarity) {
+        if (rarity == null) {
+            return "Unknown";
+        }
+        String raw = rarity.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        String[] parts = raw.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (!part.isEmpty()) {
+                if (sb.length() > 0) {
+                    sb.append(' ');
+                }
+                sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            }
+        }
+        return sb.toString();
     }
 
     public static List<LabeledLootInfo> getAltarIngredients() {
@@ -255,23 +407,9 @@ public class JEIRecipeProvider {
         return toReturn;
     }
 
-    public static List<LabeledLootInfo> getGreedCauldronIngredients() {
-        List<LabeledLootInfo> toReturn = new ArrayList<>();
-        GreedCauldronAccessor cauldronConfig = (GreedCauldronAccessor) ModConfigs.GREED_CAULDRON;
-        int totalWeight = cauldronConfig.getDemands().size();
-        List<ItemStack> results = new ArrayList<>();
-        ((GreedCauldronAccessor) ModConfigs.GREED_CAULDRON).getDemands().forEach((demand) -> {
-            ItemStack item = ForgeRegistries.ITEMS.getValue(parseItemId(((DemandEntryAccessor) demand).getItem())).getDefaultInstance();
-            results.add(formatItemStack(item, ((DemandEntryAccessor) demand).getMinAmount(),
-                    ((DemandEntryAccessor) demand).getMaxAmount(), 1, totalWeight, 1));
-        });
-        toReturn.add(LabeledLootInfo.of(results, new TextComponent("All amounts are base values"), new TextComponent(cauldronConfig.getGlobalCoinOutputMin() + "-" + cauldronConfig.getGlobalCoinOutputMax() + " coins per submission")));
-        return toReturn;
-    }
-
     private static ResourceLocation parseItemId(String itemId) {
         int colonIdx = itemId.indexOf(58);
-        return colonIdx >= 0 ? new ResourceLocation(itemId.substring(0, colonIdx), itemId.substring(colonIdx + 1)) : new ResourceLocation(itemId);
+        return colonIdx >= 0 ? ResourceLocation.fromNamespaceAndPath(itemId.substring(0, colonIdx), itemId.substring(colonIdx + 1)) : ResourceLocation.parse(itemId);
     }
 
     public static List<LabeledLootInfo> getMaterialBoxLoot() {
@@ -588,21 +726,6 @@ public class JEIRecipeProvider {
         return goblins;
     }
 
-    protected static List<LabeledLootInfo> getRuneRewards() {
-        List<LabeledLootInfo> lootInfos = new ArrayList<>();
-        String lastTable = null;
-        for (LegacyLootTablesConfig.Level lvlEntry : ModConfigs.LOOT_TABLES.LEVELS) {
-            LootTable lootTable = VaultRegistry.LOOT_TABLE.getKey(lvlEntry.RUNES_LOOT).get(Version.latest());
-            if (lastTable != null && lastTable.equals(lootTable.getPath())) {
-                continue;
-            }
-            lastTable = lootTable.getPath();
-            lootInfos.add(LabeledLootInfo.of(processLegacyLootTable(lootTable), new TextComponent("Level "+lvlEntry.getLevel()+"+") , null));
-        }
-
-        return lootInfos;
-    }
-
     protected static List<LabeledLootInfo> getRoyaleLoot() {
         List<LabeledLootInfo> lootInfos = new ArrayList<>();
         ModConfigs.ROYALE_LOOT.presets.forEach((lootTableId, weight) -> {
@@ -640,38 +763,6 @@ public class JEIRecipeProvider {
             recipes.add(new ForgeItem(b.makeRecipe().getInputs(), output));
 
         });
-        return recipes;
-    }
-
-    public static List<LabeledLootInfo> getGreedTrades() {
-        List<LabeledLootInfo> recipes = new ArrayList<>();
-
-        var rand = new Random();
-        Map<Integer, List<GreedTraderConfig.TradeEntry>> pools = ((GreedTraderConfigAccessor)ModConfigs.GREED_TRADER).getTierPools();
-        List<Integer> greedTiers = pools.keySet().stream().sorted().toList();
-        for (Integer greedTier : greedTiers) {
-            List<GreedTraderConfig.TradeEntry> availableEntries = pools.get(greedTier);
-            int totalWeight = availableEntries.stream().mapToInt(GreedTraderConfig.TradeEntry::getWeight).sum();
-            List<List<ItemStack>> stacks = new ArrayList<>();
-            for(GreedTraderConfig.TradeEntry entry : pools.get(greedTier)) {
-                List<ItemStack> randomRolls = new ArrayList<>();
-                int realMaxAmount = entry.getMinAmount() + Math.max(1, entry.getMaxAmount() - entry.getMinAmount() + 1); // wtf vh
-                var tradeEntryA = (TradeEntryAccessor) entry;
-                int realMaxCost = tradeEntryA.getMinCoinCost() + Math.max(1, tradeEntryA.getMaxCoinCost() - tradeEntryA.getMinCoinCost() + 1);
-                for (int i = 0; i < 10; i++) { // roll 10 items to make it obvious you can for different etchings and stuff
-                    PlayerGreedTraderData.TradeOffer offer = ((PlayerGreedTraderDataAccessor)new PlayerGreedTraderData()).callRollSingleOffer(entry, greedTier, ModConfigs.GREED_TRADER, rand, 100);
-                    if (offer != null) {
-                        randomRolls.add(formatItemStack(offer.createItemStack(), entry.getMinAmount(), realMaxAmount, entry.getWeight(), totalWeight, null, "Cost: " + tradeEntryA.getMinCoinCost() + "-" + realMaxCost));
-                    }
-                }
-                if (!randomRolls.isEmpty()) {
-                    stacks.add(randomRolls);
-                }
-            }
-            recipes.add(new LabeledLootInfo(stacks, new TextComponent("Greed Trade - Greed tier " + greedTier + "+"), new TextComponent("lower tier item can also appear").withStyle(ChatFormatting.DARK_GRAY)));
-        }
-
-
         return recipes;
     }
 
