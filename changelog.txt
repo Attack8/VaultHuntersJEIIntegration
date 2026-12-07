@@ -97,3 +97,12 @@ Just Enough VH v1.9
 
 Just Enough VH v1.10
  - Add Vault Hostile Egg
+
+Just Enough VH v1.11
+ - Update to VH "Update 4"
+ - Removed Greed Trader
+ - Removed Greed Cauldron
+ - Removed Boss Rune Rewards
+ - Reworked Bounty Rewards
+ - Added Greed Crystal Ingredients
+ - Backend Code Improvements

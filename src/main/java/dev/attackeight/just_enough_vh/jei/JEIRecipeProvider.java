@@ -13,6 +13,7 @@ import iskallia.vault.config.entry.IntRangeEntry;
 import iskallia.vault.config.entry.LevelEntryList;
 import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
+import iskallia.vault.config.greed.GreedRushConfig;
 import iskallia.vault.config.recipe.ForgeRecipesConfig;
 import iskallia.vault.core.data.key.PaletteKey;
 import iskallia.vault.core.vault.challenge.action.*;
@@ -48,6 +49,8 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
@@ -61,6 +64,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.tags.ITag;
 import iskallia.vault.core.vault.challenge.action.PoolChallengeAction.Config.LevelPool;
+import net.minecraftforge.registries.tags.ITagManager;
 import org.apache.commons.lang3.text.WordUtils;
 
 import javax.annotation.Nullable;
@@ -372,7 +376,7 @@ public class JEIRecipeProvider {
         StringBuilder sb = new StringBuilder();
         for (String part : parts) {
             if (!part.isEmpty()) {
-                if (sb.length() > 0) {
+                if (!sb.isEmpty()) {
                     sb.append(' ');
                 }
                 sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
@@ -399,12 +403,62 @@ public class JEIRecipeProvider {
                     }
                     results.add(stacks);
                 });
-                pool.add(new LabeledLootInfo(results, new TextComponent("Reward Pool: " + slot + " Level: " + minLevel + "+")));
+                pool.add(new LabeledLootInfo(results, new TextComponent("Pillar: " + slot + " Level: " + minLevel + "+")));
             });
             lootInfo.put(minLevel, pool);
         });
         lootInfo.forEach((i, n) -> toReturn.addAll(n));
         return toReturn;
+    }
+
+    public static List<LabeledLootInfo> getGreedIngredients() {
+        List<LabeledLootInfo> toReturn = new ArrayList<>();
+        Map<String, List<GreedRushConfig.GreedCrystalPillarEntry>> pillars = ((GreedRushConfigAccessor)ModConfigs.GREED_RUSH).getGreedCrystalPillars();
+        pillars.forEach((slot, rewards) -> {
+            AtomicInteger totalWeight = new AtomicInteger();
+            List<List<ItemStack>> results = new ArrayList<>();
+            rewards.forEach(stack -> {
+                Integer weight = ((GreedPillarEntryAccessor) stack).getWeight();
+                totalWeight.addAndGet(weight == null ? 1 : weight);
+            });
+            rewards.forEach(unusableStack -> {
+                GreedPillarEntryAccessor stack = ((GreedPillarEntryAccessor) unusableStack);
+                int weight = stack.getWeight() == null ? 1 : stack.getWeight();
+                List<ItemStack> stacks = new ArrayList<>();
+                if (stack.getItems() != null && !stack.getItems().isEmpty()) {
+                    for (String stackInGroup : stack.getItems()) {
+                        ItemStack item = new ItemStack(ForgeRegistries.ITEMS.getValue(parseItemId(stackInGroup)));
+                        stacks.add(formatItemStack(item, stack.getMinAmount(),
+                                stack.getMaxAmount(), weight, totalWeight.get()));
+                    }
+                } else if (stack.getItem().startsWith("#")) {
+                    List<Item> itemsInTag = getItemsInTag(parseItemId(stack.getItem().split("#")[1]));
+                    for (Item stackInGroup : itemsInTag) {
+                        stacks.add(formatItemStack(new ItemStack(stackInGroup), stack.getMinAmount(),
+                                stack.getMaxAmount(), weight, totalWeight.get()));
+                    }
+                } else {
+                    ItemStack item = new ItemStack(ForgeRegistries.ITEMS.getValue(parseItemId(stack.getItem())));
+                    stacks.add(formatItemStack(item, stack.getMinAmount(),
+                            stack.getMaxAmount(), weight, totalWeight.get()));
+                }
+                results.add(stacks);
+            });
+            toReturn.add(new LabeledLootInfo(results, new TextComponent("Pillar: " + slot)));
+        });
+        return toReturn;
+    }
+
+    public static List<Item> getItemsInTag(ResourceLocation tagId) {
+        TagKey<Item> tagKey = ItemTags.create(tagId);
+        ITagManager<Item> tagManager = ForgeRegistries.ITEMS.tags();
+
+        if (tagManager == null) {
+            return List.of();
+        }
+
+        ITag<Item> tag = tagManager.getTag(tagKey);
+        return tag.stream().toList();
     }
 
     private static ResourceLocation parseItemId(String itemId) {

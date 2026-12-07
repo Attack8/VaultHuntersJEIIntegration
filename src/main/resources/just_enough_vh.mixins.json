@@ -8,7 +8,8 @@
     "IntegrationJEIMixin",
     "accessors.BountyBoardRewardsConfigAccessor",
     "accessors.BountyEntryAccessor",
-    "accessors.TradeEntryAccessor"
+    "accessors.GreedPillarEntryAccessor",
+    "accessors.GreedRushConfigAccessor"
   ],
   "client": [],
   "injectors": {
