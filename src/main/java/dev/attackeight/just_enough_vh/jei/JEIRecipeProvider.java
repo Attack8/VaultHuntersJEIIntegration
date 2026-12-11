@@ -5,12 +5,10 @@ import dev.attackeight.just_enough_vh.mixin.accessors.*;
 import iskallia.vault.VaultMod;
 import iskallia.vault.config.*;
 import iskallia.vault.block.PlaceholderBlock;
+import iskallia.vault.config.altar.entry.AltarIngredientEntry;
 import iskallia.vault.config.bounty.BountyBoardConfig;
 import iskallia.vault.config.bounty.BountyBoardRewardsConfig;
-import iskallia.vault.config.entry.ChanceItemStackEntry;
-import iskallia.vault.config.entry.ConditionalChanceItemStackEntry;
-import iskallia.vault.config.entry.IntRangeEntry;
-import iskallia.vault.config.entry.LevelEntryList;
+import iskallia.vault.config.entry.*;
 import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
 import iskallia.vault.config.greed.GreedRushConfig;
@@ -25,8 +23,10 @@ import iskallia.vault.core.world.loot.LootPool;
 import iskallia.vault.core.world.loot.LootTable;
 import iskallia.vault.core.world.loot.entry.ItemLootEntry;
 import iskallia.vault.core.world.processor.Palette;
+import iskallia.vault.core.world.processor.tile.LeveledTileProcessor;
 import iskallia.vault.core.world.processor.tile.TileProcessor;
 import iskallia.vault.core.world.processor.tile.WeightedTileProcessor;
+import iskallia.vault.core.world.roll.IntRoll;
 import iskallia.vault.entity.entity.DragonTreasureGoblinEntity;
 import iskallia.vault.gear.VaultGearRarity;
 import iskallia.vault.gear.crafting.recipe.VaultForgeRecipe;
@@ -95,9 +95,8 @@ public class JEIRecipeProvider {
 
     public static List<LabeledLootInfo> labelDefaultLootInfo(ResourceLocation location) {
         List<LabeledLootInfo> toReturn = new ArrayList<>();
-        Set<ResourceLocation> lootTableKeys = getLootTableKeysForLootInfoGroup(location);
-        LootInfoConfig.LootInfo infoConfigLootInfo = ModConfigs.LOOT_INFO_CONFIG.getLootInfoMap().get(location);
-        lootTableKeys.forEach(lootTable -> {
+        Map<ResourceLocation, LootInfoConfig.LootTableData> lootTableKeys = getLootTableKeysForLootInfoGroup(location);
+        lootTableKeys.forEach((lootTable, data) -> {
             List<ItemStack> itemStacks = new ArrayList<>();
             LootTable lootTable1 = VaultRegistry.LOOT_TABLE.getKey(lootTable).get(Version.latest());
             List<LootTable.Entry> entries = lootTable1.getEntries();
@@ -106,7 +105,7 @@ public class JEIRecipeProvider {
                 itemStacks.addAll(processLootTableEntry(entry, "Roll #" + idx + " ("+(entry.getRoll().getMin() == entry.getRoll().getMax() ? "" :entry.getRoll().getMin()+"x-")+entry.getRoll().getMax()+"x)"));
                 idx++;
             }
-            Component label = new TextComponent("Level: " + infoConfigLootInfo.lootTableKeys.get(lootTable).getLevel() + "+");
+            Component label = new TextComponent("Level: " + data.getLevel() + "+");
             toReturn.add(LabeledLootInfo.of(itemStacks, label, null));
         });
 
@@ -117,9 +116,39 @@ public class JEIRecipeProvider {
         return RecipeType.create(JustEnoughVH.ID, oldType.getUid().getPath(), LabeledLootInfo.class);
     }
 
-    public static Set<ResourceLocation> getLootTableKeysForLootInfoGroup(ResourceLocation lootInfoGroupKey) {
+    // missing configs
+    private static final Map<ResourceLocation, LootInfoConfig.LootInfo> extraLootInfo = Map.of(
+        VaultMod.id("ornate_barrel"),
+            new LootInfoConfig.LootInfo("Ornate Barrel",
+            Map.of(
+                VaultMod.id("ornate_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
+                VaultMod.id("ornate_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
+            )),
+        VaultMod.id("living_barrel"),
+        new LootInfoConfig.LootInfo("Living Barrel",
+                Map.of(
+                        VaultMod.id("living_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
+                        VaultMod.id("living_dungeon_barrel_lvl40"), new LootInfoConfig.LootTableData(40),
+                        VaultMod.id("living_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
+                )),
+        VaultMod.id("gilded_barrel"),
+        new LootInfoConfig.LootInfo("Gilded Barrel",
+                Map.of(
+                        VaultMod.id("gilded_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
+                        VaultMod.id("gilded_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
+                ))
+
+    );
+    public static Map<ResourceLocation, LootInfoConfig.LootTableData> getLootTableKeysForLootInfoGroup(ResourceLocation lootInfoGroupKey) {
         LootInfoConfig.LootInfo lootInfo = ModConfigs.LOOT_INFO_CONFIG.getLootInfoMap().get(lootInfoGroupKey);
-        return lootInfo != null ? lootInfo.getLootTableKeys() : Collections.emptySet();
+        if (lootInfo != null) {
+            return lootInfo.lootTableKeys;
+        }
+        var extraInfo = extraLootInfo.get(lootInfoGroupKey);
+        if (extraInfo != null) {
+            return extraInfo.lootTableKeys;
+        }
+        return Collections.emptyMap();
     }
 
     protected static List<ForgeItem> getAugmentRecipes() {
@@ -177,7 +206,7 @@ public class JEIRecipeProvider {
                 shardTrades.add(formatItemStack(currentTrade, c.value.getMinPrice(),
                         c.value.getMaxPrice(), c.weight, totalWeight.get(), c.value.getItemEntry().AMOUNT));
             });
-            lootInfo.add(LabeledLootInfo.of(shardTrades, new TextComponent("Common Slot: Level " + minLevel + "+ "), new TextComponent("Soul Trade Price: " + randomPrice)));
+            lootInfo.addAll(LabeledLootInfo.pages(shardTrades, new TextComponent("Common Slot: Level " + minLevel + "+ "), new TextComponent("Soul Trade Price: " + randomPrice)));
         });
         Set<OmegaSoulShardConfig.Trades> omegaTradesList = ModConfigs.OMEGA_SOUL_SHARD.getTrades();
         omegaTradesList.forEach(b -> {
@@ -192,7 +221,7 @@ public class JEIRecipeProvider {
                 shardTrades.add(formatItemStack(currentTrade, c.value.getMinPrice(),
                         c.value.getMaxPrice(), c.weight, totalWeight.get(), c.value.getItemEntry().AMOUNT));
             });
-            lootInfo.add(LabeledLootInfo.of(shardTrades, new TextComponent("Omega Slot: Level " + minLevel + "+ "), null));
+            lootInfo.addAll(LabeledLootInfo.pages(shardTrades, new TextComponent("Omega Slot: Level " + minLevel + "+ "), null));
         });
         return lootInfo;
     }
@@ -385,10 +414,11 @@ public class JEIRecipeProvider {
         return sb.toString();
     }
 
-    public static List<LabeledLootInfo> getAltarIngredients() {
+
+    public static List<LabeledLootInfo> getAltarIngredients(LevelEntryMap<Map<String, WeightedList<AltarIngredientEntry>>> table) {
         List<LabeledLootInfo> toReturn = new ArrayList<>();
         TreeMap<Integer, List<LabeledLootInfo>> lootInfo = new TreeMap<>();
-        ModConfigs.VAULT_ALTAR_INGREDIENTS.getLEVELS().forEach((minLevel, entry) -> {
+        table.forEach((minLevel, entry) -> {
             List<LabeledLootInfo> pool = new ArrayList<>();
             entry.forEach((slot, rewards) -> {
                 AtomicInteger totalWeight = new AtomicInteger();
@@ -647,8 +677,31 @@ public class JEIRecipeProvider {
     protected static List<ItemStack> getFromChallengeActionPool(iskallia.vault.core.util.WeightedList<ChallengeAction<?>> pool) {
         List<ItemStack> loot = new ArrayList<>();
         double total = pool.getTotalWeight();
-        pool.forEach((action, weight) -> loot.add(createChallengeActionStack(action, weight, total)));
+        pool.forEach((action, weight) -> {
+            if (handleGroup(loot, action, weight, total)) {
+                return;
+            }
+            loot.add(createChallengeActionStack(action, weight, total));
+        });
         return loot;
+    }
+
+    private static boolean handleGroup(List<ItemStack> loot, ChallengeAction<?> action, double weight, double total) {
+        if (action.getConfig() instanceof ReferenceChallengeAction.Config refConfig) {
+            return handleGroup(loot, ModConfigs.CHALLENGE_ACTIONS.values.get(refConfig.path), weight, total);
+        }
+        if (action.getConfig() instanceof GroupChallengeAction.Config gaca) {
+            Map<ChallengeAction<?>, IntRoll> children  = ((GroupChallengeActionConfigAccessor) gaca).getChildren();
+            for (Map.Entry<ChallengeAction<?>, IntRoll> entry: children.entrySet()) {
+                loot.add(createChallengeActionStack(entry.getKey(), weight / children.size(), total));
+            }
+            if (children.isEmpty()) {
+                /* they are using empty groups to represent nothing */
+                loot.add(formatItemStack(new ItemStack(Items.AIR), 1, 1, weight, total));
+            }
+            return true;
+        }
+        return false; // wasn't a group action, loot list wasn't modified
     }
 
     protected static ItemStack createChallengeActionStack(ChallengeAction<?> challengeAction, double weight, double totalWeight) {
@@ -711,8 +764,24 @@ public class JEIRecipeProvider {
             return is;
         }
 
+        if (config instanceof MultiplyActionsChallengeAction.Config maca) {
+            String name  = ((MultiplyActionsConfigAccessor) maca).getName();
+            ItemStack is = formatItemStack(new ItemStack(Items.NETHER_STAR), 1, 1, weight, totalWeight);
+            is.setHoverName(new TextComponent(name));
+            return is;
+        }
+
+        if (config instanceof AddMobsChallengeAction.Config adca) {
+            String name  = adca.getName();
+            IntRoll roll  = ((AddMobsChallengeActionConfigAccessor)adca).getCount();
+            String text = "+" + (roll.getMin() == roll.getMax() ? roll.getMin() : roll.getMin() + "-"  + roll.getMax()) + " " + name;
+            ItemStack is = formatItemStack(new ItemStack(Items.PIGLIN_SPAWN_EGG), 1, 1, weight, totalWeight);
+            is.setHoverName(new TextComponent(text));
+            return is;
+        }
+
         ItemStack is =  formatItemStack(Blocks.BARRIER.asItem().getDefaultInstance(), 1, 1, weight, totalWeight);
-        is.setHoverName(new TextComponent("ERR - UNSUPPORTED"));
+        is.setHoverName(new TextComponent("ERR - UNSUPPORTED " + config.getClass()));
         return is;
     }
 
@@ -739,43 +808,62 @@ public class JEIRecipeProvider {
                 typeCompoment.withStyle(Style.EMPTY.withColor(DragonTreasureGoblinEntity.GoblinType.valueOf(goblinInfo.getKey()).getColour()));
             } catch (IllegalArgumentException ignored) {/* config has invalid enum constant - no color */}
 
-            Component label = new TextComponent("Goblin Type: ").append(typeCompoment);
-            LootTable lootTable = VaultRegistry.LOOT_TABLE.getKey(goblinInfo.getValue()).get(Version.latest());
-            lootInfos.add(LabeledLootInfo.of(processLegacyLootTable(lootTable), label, null));
+            for (var leveled : goblinInfo.getValue().entrySet()) {
+                String lvlText = (goblinInfo.getValue().size() == 1 && leveled.getKey() == 0) ? "" : (" Lvl " + leveled.getKey() +"+");
+                Component label = new TextComponent("Goblin: ").append(typeCompoment).append(new TextComponent(lvlText));
+                LootTable lootTable = VaultRegistry.LOOT_TABLE.getKey(leveled.getValue()).get(Version.latest());
+                lootInfos.add(LabeledLootInfo.of(processLegacyLootTable(lootTable), label, null));
+            }
         }
-
 
         return lootInfos;
     }
 
     /** returns GoblinType => goblin drop loot table key mapping */
-    private static Map<String, String> getGoblinInfoFromPalette(String paletteId) {
+    private static Map<String, Map<Integer, String>> getGoblinInfoFromPalette(String paletteId) {
         PaletteKey key = VaultRegistry.PALETTE.getKey(paletteId);
         if (key == null) return Collections.emptyMap();
         Palette palette = key.get(Version.latest());
         List<TileProcessor> processors = palette.getTileProcessors();
-        LinkedHashMap<String, String> goblins = new LinkedHashMap<>();
+        LinkedHashMap<String, Map<Integer, String>> goblins = new LinkedHashMap<>();
         for (TileProcessor tp : processors) {
-            if (tp instanceof WeightedTileProcessor wtp) {
-                // palette processor responsible for goblin types
-                for (PartialTile outputTile : wtp.getOutput().keySet()) {
-                    PartialCompoundNbt partialOutputNbt = outputTile.getEntity();
-                    if (partialOutputNbt == null){
-                        continue;
-                    }
-                    CompoundTag outputNbt = partialOutputNbt.asWhole().orElse(null);
-                    if (outputNbt == null) {
-                        continue;
-                    }
-                    ListTag variantList = outputNbt.getList("goblinVariants", Tag.TAG_COMPOUND);
-                    for (int i = 0; i < variantList.size(); i++) {
-                        CompoundTag variant = variantList.getCompound(i).getCompound("variant");
-                        String goblinType = variant.getCompound("entityNbt").getString("GoblinType");
-                        String lootTable = variant.getString("dropLootTable");
-                        goblins.put(goblinType, lootTable);
+            if (tp instanceof LeveledTileProcessor ltp) {
+                for (var lvlProcessor : ltp.getLevels().entrySet()) {
+                    if (lvlProcessor.getValue() instanceof WeightedTileProcessor wtp) {
+                        // palette processor responsible for goblin types
+                        for (PartialTile outputTile : wtp.getOutput().keySet()) {
+                            PartialCompoundNbt partialOutputNbt = outputTile.getEntity();
+                            if (partialOutputNbt == null){
+                                continue;
+                            }
+                            CompoundTag outputNbt = partialOutputNbt.asWhole().orElse(null);
+                            if (outputNbt == null) {
+                                continue;
+                            }
+                            ListTag variantList = outputNbt.getList("goblinVariants", Tag.TAG_COMPOUND);
+                            for (int i = 0; i < variantList.size(); i++) {
+                                CompoundTag variant = variantList.getCompound(i).getCompound("variant");
+                                String goblinType = variant.getCompound("entityNbt").getString("GoblinType");
+                                String lootTable = variant.getString("dropLootTable");
+                                var existing = goblins.computeIfAbsent(goblinType, k -> new LinkedHashMap<>());
+                                existing.put(lvlProcessor.getKey(), lootTable);
+                            }
+                        }
                     }
                 }
             }
+        }
+        // remove identical loottables across levels
+        for (var entry : goblins.entrySet()) {
+            Set<Integer> toRemove = new HashSet<>();
+            String lastTable = null;
+            for (var aa : entry.getValue().entrySet()) {
+                if (aa.getValue().equals(lastTable)) {
+                    toRemove.add(aa.getKey());
+                }
+                lastTable = aa.getValue();
+            }
+            entry.getValue().keySet().removeAll(toRemove);
         }
         return goblins;
     }
@@ -790,34 +878,6 @@ public class JEIRecipeProvider {
         });
 
         return lootInfos;
-    }
-
-
-    public static List<ForgeItem> getDeckRecipes() {
-        List<ForgeItem> recipes = new ArrayList<>();
-        ModConfigs.DECK_CRAFTING_RECIPES.getConfigRecipes().forEach(b -> {
-            ItemStack output = b.makeRecipe().getDisplayOutput(100);
-
-            if (b.getDiscoveryTask() != null) {
-                CompoundTag nbt = output.getOrCreateTagElement("display");
-                ListTag list = nbt.getList("Lore", 8);
-                MutableComponent chanceLabel = new TextComponent("Unlock Task: ");
-
-                chanceLabel.append(b.getDiscoveryTask().getRenderer().writeJson().get().getAsJsonObject("title").get("text").getAsString());
-
-                if (b.getDiscoveryTask() instanceof ProgressConfiguredTask<?,?> pgt) {
-                    chanceLabel.append(" (" + pgt.getCounter().writeJson().get().getAsJsonObject("target").get("count").getAsInt() + ")");
-                }
-
-                list.add(StringTag.valueOf(Component.Serializer.toJson(chanceLabel.withStyle(ChatFormatting.YELLOW))));
-
-                nbt.put("Lore", list);
-            }
-
-            recipes.add(new ForgeItem(b.makeRecipe().getInputs(), output));
-
-        });
-        return recipes;
     }
 
     private static List<ItemStack> processLootTableEntry(LootTable.Entry entry, @Nullable String rollText) {

@@ -40,7 +40,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
     public static final RecipeType<ForgeItem> TRINKETS = RecipeType.create(JustEnoughVH.ID, "trinket", ForgeItem.class);
     public static final RecipeType<ForgeItem> INSCRIPTIONS = RecipeType.create(JustEnoughVH.ID, "forge_inscription", ForgeItem.class);
     public static final RecipeType<ForgeItem> JEWEL_CRAFTING = RecipeType.create(JustEnoughVH.ID, "jewel_crafting", ForgeItem.class);
-    public static final RecipeType<ForgeItem> DECK_CRAFTING = RecipeType.create(JustEnoughVH.ID, "deck_crafting", ForgeItem.class);
     public static final RecipeType<ForgeItem> AUGMENT_STATION = RecipeType.create(JustEnoughVH.ID, "augment_station", ForgeItem.class);
     public static final RecipeType<ForgeItem> COMPANION_RELIC = RecipeType.create(JustEnoughVH.ID, "companion_relic_crafting", ForgeItem.class);
     public static final RecipeType<ForgeItem> COMPANION_TRAIL = RecipeType.create(JustEnoughVH.ID, "companion_trail_crafting", ForgeItem.class);
@@ -56,6 +55,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
     public static final RecipeType<LabeledLootInfo> BOUNTY_REWARDS = RecipeType.create(JustEnoughVH.ID, "bounty_rewards", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> SHOP_PEDESTAL = RecipeType.create(JustEnoughVH.ID, "shop_pedestal", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> ALTAR_INGREDIENTS = RecipeType.create(JustEnoughVH.ID, "altar_ingredients", LabeledLootInfo.class);
+    public static final RecipeType<LabeledLootInfo> EXOTIC_ALTAR_INGREDIENTS = RecipeType.create(JustEnoughVH.ID, "exotic_altar_ingredients", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> GREED_INGREDIENTS = RecipeType.create(JustEnoughVH.ID, "greed_ingredients", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> BRAZIER_PILLAGE = RecipeType.create(JustEnoughVH.ID, "brazier_pillage", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CHALLENGE_ACTION_LOOT = RecipeType.create(JustEnoughVH.ID, "challenge_action_loot", LabeledLootInfo.class);
@@ -80,7 +80,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.TRINKET_FORGE), TRINKETS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.INSCRIPTION_TABLE), INSCRIPTIONS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.JEWEL_CRAFTING_TABLE), JEWEL_CRAFTING);
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.DECK_CRAFTING_STATION), DECK_CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.AUGMENT_STATION), AUGMENT_STATION);
         registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_EGG), MYSTERY_EGG);
         registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_HOSTILE_EGG), HOSTILE_EGG);
@@ -89,7 +88,11 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModItems.MOD_BOX), MOD_BOX);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.BOUNTY_BLOCK), BOUNTY_REWARDS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.SHOP_PEDESTAL), SHOP_PEDESTAL);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.GOLD_COIN_PILE), SHOP_PEDESTAL);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_ALTAR), ALTAR_INGREDIENTS);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.VAULT_ROCK), ALTAR_INGREDIENTS);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_ALTAR), EXOTIC_ALTAR_INGREDIENTS);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.EXOTIC_VAULT_ROCK), EXOTIC_ALTAR_INGREDIENTS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_ALTAR), GREED_INGREDIENTS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_RECYCLER), VAULT_RECYCLER);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RAID_CONTROLLER), CHALLENGE_ACTION_LOOT);
@@ -119,7 +122,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, TRINKETS, ModBlocks.TRINKET_FORGE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, INSCRIPTIONS, ModBlocks.INSCRIPTION_TABLE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, JEWEL_CRAFTING, ModBlocks.JEWEL_CRAFTING_TABLE));
-        registration.addRecipeCategories(makeForgeItemCategory(guiHelper, DECK_CRAFTING, ModBlocks.DECK_CRAFTING_STATION));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, AUGMENT_STATION, ModBlocks.AUGMENT_STATION));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_RELIC, ModBlocks.RELIC_CRAFTING_TABLE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_TRAIL, ModBlocks.RELIC_CRAFTING_TABLE));
@@ -131,6 +133,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, BOUNTY_REWARDS, ModBlocks.BOUNTY_BLOCK));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, SHOP_PEDESTAL, ModBlocks.SHOP_PEDESTAL));
         registration.addRecipeCategories(makeLabeledIngredientPoolCategory(guiHelper, ALTAR_INGREDIENTS, ModBlocks.VAULT_ALTAR));
+        registration.addRecipeCategories(makeLabeledIngredientPoolCategory(guiHelper, EXOTIC_ALTAR_INGREDIENTS, ModBlocks.VAULT_ALTAR, new TextComponent("Exotic Ingredients")));
         registration.addRecipeCategories(makeLabeledIngredientPoolCategory(guiHelper, GREED_INGREDIENTS, ModBlocks.VAULT_ALTAR, new TextComponent("Greed Ingredients")));
         registration.addRecipeCategories(makeRecyclerCategory(guiHelper, VAULT_RECYCLER, ModBlocks.VAULT_RECYCLER));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHALLENGE_ACTION_LOOT, ModBlocks.RAID_CONTROLLER));
@@ -162,7 +165,6 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipes(TRINKETS, getForgeRecipes(ModConfigs.TRINKET_RECIPES));
         registration.addRecipes(INSCRIPTIONS, getForgeRecipes(ModConfigs.INSCRIPTION_RECIPES));
         registration.addRecipes(JEWEL_CRAFTING, getForgeRecipes(ModConfigs.JEWEL_CRAFTING_RECIPES));
-        registration.addRecipes(DECK_CRAFTING, getDeckRecipes());
         registration.addRecipes(COMPANION_RELIC, getForgeRecipes(ModConfigs.COMPANION_RELIC_CRAFTING));
         registration.addRecipes(COMPANION_TRAIL, getForgeRecipes(ModConfigs.COMPANION_TRAIL_CRAFTING));
         registration.addRecipes(MYSTERY_EGG, getFromPool(ModConfigs.MYSTERY_EGG.POOL));
@@ -172,7 +174,8 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipes(MOD_BOX, getModBoxLoot());
         registration.addRecipes(BOUNTY_REWARDS, getBountyRewards());
         registration.addRecipes(SHOP_PEDESTAL, getShopPedestalLoot());
-        registration.addRecipes(ALTAR_INGREDIENTS, getAltarIngredients());
+        registration.addRecipes(ALTAR_INGREDIENTS, getAltarIngredients(ModConfigs.VAULT_ALTAR_INGREDIENTS.getLEVELS()));
+        registration.addRecipes(EXOTIC_ALTAR_INGREDIENTS, getAltarIngredients(ModConfigs.VAULT_ALTAR_INGREDIENTS.getExoticLevels()));
         registration.addRecipes(GREED_INGREDIENTS, getGreedIngredients());
         registration.addRecipes(VAULT_RECYCLER, getRecyclerRecipes());
         registration.addRecipes(CHALLENGE_ACTION_LOOT, getChallengeActionLoot());
