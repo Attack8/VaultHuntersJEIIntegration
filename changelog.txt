@@ -106,3 +106,14 @@ Just Enough VH v1.11
  - Reworked Bounty Rewards
  - Added Greed Crystal Ingredients
  - Backend Code Improvements
+
+ Just Enough VH v1.12
+  - Update to VH 3.22.2/4.0.2
+  - Fixed broken VH exclusion zones
+  - Fixed shop category being hidden
+  - Fixed missing dungeon barrel data
+  - Fixed missing dragon goblin drops
+  - Removed deck recipes
+  - Removed loot info from tooltips
+  - Added support for all raid reward types
+  - Added exotic altar ingredients
