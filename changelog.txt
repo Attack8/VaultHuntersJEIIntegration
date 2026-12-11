@@ -108,7 +108,7 @@ Just Enough VH v1.11
  - Backend Code Improvements
 
  Just Enough VH v1.12
-  - Update to VH 3.22.2/4.0.2
+  - Update to VH 3.22.2/4.0.2 and 3.22.3/4.0.3
   - Fixed broken VH exclusion zones
   - Fixed shop category being hidden
   - Fixed missing dungeon barrel data
