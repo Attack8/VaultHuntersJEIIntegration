@@ -8,6 +8,7 @@ import iskallia.vault.integration.jei.VaultRecyclerRecipeJEICategory;
 import iskallia.vault.integration.jei.lootbox.WeightedListJEI;
 import iskallia.vault.integration.jei.lootbox.WeightedListJEICategory;
 import iskallia.vault.integration.jei.lootinfo.LootInfoGroupDefinition;
+import iskallia.vault.integration.jei.lootinfo.LootWherePage;
 import iskallia.vault.integration.jei.materialbox.MaterialBoxJEI;
 import iskallia.vault.integration.jei.materialbox.MaterialBoxJEICategory;
 import mezz.jei.api.recipe.RecipeType;
@@ -66,5 +67,10 @@ public class IntegrationJEIMixin {
     @Redirect(method = "registerRecipes", at = @At(value = "INVOKE", target = "Liskallia/vault/integration/jei/LevelFollowingRecipePages;register(Lmezz/jei/api/registration/IRecipeRegistration;ILmezz/jei/api/recipe/RecipeType;)V"))
     private void removeLevelPagesRecipes(LevelFollowingRecipePages instance, IRecipeRegistration registration, int vaultLevel, RecipeType<?> type) {
        // noop
+    }
+
+    @Redirect(method = "registerRecipes", at = @At(value = "INVOKE", target = "Liskallia/vault/integration/jei/lootinfo/LootWhereRecipeCategory;pages()Ljava/util/List;"))
+    private List<LootWherePage> removeWhereItDropsPages() {
+        return List.of();
     }
 }

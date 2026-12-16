@@ -6,11 +6,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(value = BountyBoardRewardsConfig.Entry.class, remap = false)
 public interface BountyEntryAccessor {
-    @Accessor("minLevel")
-    int getMinLevel();
-
-    @Accessor("maxLevel")
-    int getMaxLevel();
 
     @Accessor("minGreedTier")
     int getMinGreedTier();

@@ -5,11 +5,11 @@ import dev.attackeight.just_enough_vh.jei.category.*;
 import static dev.attackeight.just_enough_vh.jei.JEIRecipeProvider.*;
 
 import dev.attackeight.just_enough_vh.JustEnoughVH.ModConfig;
+import iskallia.vault.core.world.loot.LootSources;
 import iskallia.vault.init.ModBlocks;
 import iskallia.vault.init.ModConfigs;
 import iskallia.vault.init.ModItems;
 import iskallia.vault.integration.jei.lootinfo.LootInfo;
-import iskallia.vault.integration.jei.lootinfo.LootInfoGroupDefinitionRegistry;
 import iskallia.vault.integration.jei.lootinfo.LootInfoRecipeCategory;
 import iskallia.vault.item.data.InscriptionData;
 import mezz.jei.api.IModPlugin;
@@ -28,6 +28,8 @@ import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
+import java.util.List;
 
 @JeiPlugin
 @SuppressWarnings("unused")
@@ -111,8 +113,10 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModItems.INSCRIPTION), DRAGON_GOBLINS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ROYALE_CRATE), ROYALE_LOOT);
 
-        LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
-                registration.addRecipeCatalyst(groupDefinition.itemStack(), adapt(groupDefinition.recipeType())));
+        LootSources.sources().forEach(source -> {
+            ItemStack icon = source.id().getPath().equals("treasure_container") ? new ItemStack(ModBlocks.TREASURE_CHEST) : source.icon();
+            registration.addRecipeCatalyst(icon, adapt(source.id()));
+        });
 
         if (ModConfig.shouldShow()) {
             registration.addRecipeCatalyst(new ItemStack(ModItems.MATERIAL_BOX), MATERIAL_BOX);
@@ -150,9 +154,15 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHAMPION_LOOT, ModItems.SCAVENGER_TREASURE_GOBLET, new TextComponent("Champion Loot")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, ROYALE_LOOT, ModBlocks.ROYALE_CRATE, new TextComponent("Royale Loot")));
 
-        LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
-                registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper,
-                        adapt(groupDefinition.recipeType()), groupDefinition.itemStack().getItem(), groupDefinition.titleComponent())));
+        List<String> recipeTypes = new ArrayList<>();
+        LootSources.sources().forEach((source) -> {
+            String[] pathParts = source.id().getPath().split("/");
+            if (!recipeTypes.contains(pathParts.length > 2 ? pathParts[0] + "_" + pathParts[1] : source.id().getPath())) {
+                recipeTypes.add(pathParts.length > 2 ? pathParts[0] + "_" + pathParts[1] : source.id().getPath());
+                ItemLike icon = pathParts[0].equals("treasure_container") ? ModBlocks.TREASURE_CHEST : source.icon().getItem();
+                registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, adapt(source.id()), icon, source.name()));
+            }
+        });
 
         if (ModConfig.shouldShow()) {
             registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, MATERIAL_BOX, ModItems.MATERIAL_BOX));
@@ -194,8 +204,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipes(DRAGON_GOBLINS, getDragonGoblinDrops());
         registration.addRecipes(ROYALE_LOOT, getRoyaleLoot());
 
-        LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
-            registration.addRecipes(adapt(groupDefinition.recipeType()), labelDefaultLootInfo(location)));
+        LootSources.sources().forEach(source -> registration.addRecipes(adapt(source.id()), getFromSource(source.id())));
 
         if (ModConfig.shouldShow()) {
             registration.addRecipes(MATERIAL_BOX, getMaterialBoxLoot());

@@ -13,6 +13,7 @@ import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
 import iskallia.vault.config.greed.GreedRushConfig;
 import iskallia.vault.config.recipe.ForgeRecipesConfig;
+import iskallia.vault.core.data.key.LootTableKey;
 import iskallia.vault.core.data.key.PaletteKey;
 import iskallia.vault.core.vault.challenge.action.*;
 import iskallia.vault.core.Version;
@@ -20,6 +21,7 @@ import iskallia.vault.core.vault.VaultRegistry;
 import iskallia.vault.core.world.data.entity.PartialCompoundNbt;
 import iskallia.vault.core.world.data.tile.PartialTile;
 import iskallia.vault.core.world.loot.LootPool;
+import iskallia.vault.core.world.loot.LootSources;
 import iskallia.vault.core.world.loot.LootTable;
 import iskallia.vault.core.world.loot.entry.ItemLootEntry;
 import iskallia.vault.core.world.processor.Palette;
@@ -39,7 +41,6 @@ import iskallia.vault.integration.jei.lootinfo.LootInfo;
 import iskallia.vault.item.AugmentItem;
 import iskallia.vault.item.gear.RecyclableItem;
 import iskallia.vault.tags.ModItemTags;
-import iskallia.vault.task.ProgressConfiguredTask;
 import iskallia.vault.util.data.WeightedList;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.ChatFormatting;
@@ -93,62 +94,70 @@ public class JEIRecipeProvider {
                 productEntry.value.amountMax, productEntry.weight, totalWeight);
     }
 
-    public static List<LabeledLootInfo> labelDefaultLootInfo(ResourceLocation location) {
+    public static List<LabeledLootInfo> getFromSource(ResourceLocation location) {
         List<LabeledLootInfo> toReturn = new ArrayList<>();
-        Map<ResourceLocation, LootInfoConfig.LootTableData> lootTableKeys = getLootTableKeysForLootInfoGroup(location);
-        lootTableKeys.forEach((lootTable, data) -> {
+        Optional<LootSources.Source> source = LootSources.source(location);
+        if (source.isEmpty()) {
+            return List.of();
+        }
+        NavigableMap<Integer, List<LootTableKey>> map = source.get().tablesFrom();
+        map.forEach((level, lootTables) -> {
             List<ItemStack> itemStacks = new ArrayList<>();
-            LootTable lootTable1 = VaultRegistry.LOOT_TABLE.getKey(lootTable).get(Version.latest());
-            List<LootTable.Entry> entries = lootTable1.getEntries();
-            int idx = 1;
-            for (LootTable.Entry entry : entries) {
-                itemStacks.addAll(processLootTableEntry(entry, "Roll #" + idx + " ("+(entry.getRoll().getMin() == entry.getRoll().getMax() ? "" :entry.getRoll().getMin()+"x-")+entry.getRoll().getMax()+"x)"));
-                idx++;
-            }
-            Component label = new TextComponent("Level: " + data.getLevel() + "+");
-            toReturn.add(LabeledLootInfo.of(itemStacks, label, null));
-        });
+            lootTables.forEach(lootTableKey -> {
+                List<LootTable.Entry> entries = lootTableKey.get(Version.latest()).getEntries();
+                int idx = 1;
+                for (LootTable.Entry entry : entries) {
+                    itemStacks.addAll(processLootTableEntry(entry, "Roll #" + idx + " ("+(entry.getRoll().getMin() == entry.getRoll().getMax() ? "" :entry.getRoll().getMin()+"x-")+entry.getRoll().getMax()+"x)"));
+                    idx++;
+                }
+            });
 
+            Component label = new TextComponent("Level: " + level + "+");
+            LabeledLootInfo toAdd = LabeledLootInfo.of(itemStacks, label, null);
+
+            boolean willAdd = true;
+            if (!toReturn.isEmpty()) {
+                boolean allMatch = isAllMatch(toReturn.get(toReturn.size() - 1), toAdd);
+                willAdd = !allMatch;
+            }
+
+            String[] pathParts = location.getPath().split("/");
+            Component label2 = null;
+            if (pathParts.length > 2) {
+                label2 = new TextComponent("Tier: " + pathParts[2]);
+            }
+
+            if (willAdd) {
+                toReturn.add(LabeledLootInfo.of(itemStacks, label, label2));
+            }
+        });
         return toReturn;
     }
 
-    public static RecipeType<LabeledLootInfo> adapt(RecipeType<LootInfo> oldType) {
-        return RecipeType.create(JustEnoughVH.ID, oldType.getUid().getPath(), LabeledLootInfo.class);
+    private static boolean isAllMatch(LabeledLootInfo lastLootInfo, LabeledLootInfo toAdd) {
+        if (lastLootInfo.itemStackList().isEmpty() || toAdd.itemStackList().isEmpty()) {
+            return toAdd.itemStackList().isEmpty(); // Remove empty pages
+        }
+        List<ItemStack> lastContents = lastLootInfo.itemStackList().get(0);
+        List<ItemStack> nowContents = toAdd.itemStackList().get(0);
+        boolean allMatch = true;
+        if (lastContents.size() == nowContents.size()) {
+            for (int i = 0; i < lastContents.size(); i++) {
+                ItemStack lastStack = lastContents.get(i);
+                ItemStack nowStack = nowContents.get(i);
+                if (!Objects.equals(lastStack.getItem().getRegistryName(), nowStack.getItem().getRegistryName()) || lastStack.getCount() != nowStack.getCount()) {
+                    allMatch = false;
+                }
+            }
+        } else {
+            allMatch = false;
+        }
+        return allMatch;
     }
 
-    // missing configs
-    private static final Map<ResourceLocation, LootInfoConfig.LootInfo> extraLootInfo = Map.of(
-        VaultMod.id("ornate_barrel"),
-            new LootInfoConfig.LootInfo("Ornate Barrel",
-            Map.of(
-                VaultMod.id("ornate_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
-                VaultMod.id("ornate_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
-            )),
-        VaultMod.id("living_barrel"),
-        new LootInfoConfig.LootInfo("Living Barrel",
-                Map.of(
-                        VaultMod.id("living_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
-                        VaultMod.id("living_dungeon_barrel_lvl40"), new LootInfoConfig.LootTableData(40),
-                        VaultMod.id("living_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
-                )),
-        VaultMod.id("gilded_barrel"),
-        new LootInfoConfig.LootInfo("Gilded Barrel",
-                Map.of(
-                        VaultMod.id("gilded_dungeon_barrel"), new LootInfoConfig.LootTableData(0),
-                        VaultMod.id("gilded_dungeon_barrel_lvl50"), new LootInfoConfig.LootTableData(50)
-                ))
-
-    );
-    public static Map<ResourceLocation, LootInfoConfig.LootTableData> getLootTableKeysForLootInfoGroup(ResourceLocation lootInfoGroupKey) {
-        LootInfoConfig.LootInfo lootInfo = ModConfigs.LOOT_INFO_CONFIG.getLootInfoMap().get(lootInfoGroupKey);
-        if (lootInfo != null) {
-            return lootInfo.lootTableKeys;
-        }
-        var extraInfo = extraLootInfo.get(lootInfoGroupKey);
-        if (extraInfo != null) {
-            return extraInfo.lootTableKeys;
-        }
-        return Collections.emptyMap();
+    public static RecipeType<LabeledLootInfo> adapt(ResourceLocation oldType) {
+        String[] pathParts = oldType.getPath().split("/");
+        return RecipeType.create(JustEnoughVH.ID, pathParts.length > 2 ? pathParts[0] + "_" + pathParts[1] : oldType.getPath(), LabeledLootInfo.class);
     }
 
     protected static List<ForgeItem> getAugmentRecipes() {
@@ -301,9 +310,8 @@ public class JEIRecipeProvider {
             TreeSet<Integer> levelMilestones = new TreeSet<>();
             levelMilestones.add(0);
             for (BountyBoardRewardsConfig.Entry entry : levelEntries) {
-                BountyEntryAccessor entryAccessor = (BountyEntryAccessor) entry;
-                int minLvl = Math.max(0, entryAccessor.getMinLevel());
-                int maxLvl = entryAccessor.getMaxLevel();
+                int minLvl = Math.max(0, entry.getMinLevel());
+                int maxLvl = entry.getMaxLevel();
 
                 levelMilestones.add(minLvl);
                 if (maxLvl >= 0) {
