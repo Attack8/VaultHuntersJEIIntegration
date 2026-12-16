@@ -1,6 +1,8 @@
 package dev.attackeight.just_enough_vh.mixin;
 
+import dev.attackeight.just_enough_vh.JustEnoughVH;
 import iskallia.vault.integration.jei.IntegrationJEI;
+import iskallia.vault.integration.jei.LevelFollowingRecipePages;
 import iskallia.vault.integration.jei.VaultRecyclerRecipeJEI;
 import iskallia.vault.integration.jei.VaultRecyclerRecipeJEICategory;
 import iskallia.vault.integration.jei.lootbox.WeightedListJEI;
@@ -20,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
 
 @Mixin(value = IntegrationJEI.class, remap = false)
 public class IntegrationJEIMixin {
@@ -51,5 +54,17 @@ public class IntegrationJEIMixin {
     @Redirect(method = "registerRecipes", at = @At(value = "INVOKE", target = "Liskallia/vault/integration/jei/lootinfo/LootInfoGroupDefinitionRegistry;get()Ljava/util/Map;"))
     private Map<ResourceLocation, LootInfoGroupDefinition> removeLootInfoRecipes() {
         return new HashMap<>();
+    }
+
+
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Liskallia/vault/integration/jei/LevelFollowingRecipePages;add(Lmezz/jei/api/recipe/RecipeType;Ljava/util/function/IntFunction;)Liskallia/vault/integration/jei/LevelFollowingRecipePages;"))
+    private <T> LevelFollowingRecipePages removeLevelPages(LevelFollowingRecipePages instance, RecipeType<T> type, IntFunction<List<T>> recipesForLevel) {
+        JustEnoughVH.LOGGER.debug("Removing level pages for type {}", type);
+        return instance;
+    }
+
+    @Redirect(method = "registerRecipes", at = @At(value = "INVOKE", target = "Liskallia/vault/integration/jei/LevelFollowingRecipePages;register(Lmezz/jei/api/registration/IRecipeRegistration;ILmezz/jei/api/recipe/RecipeType;)V"))
+    private void removeLevelPagesRecipes(LevelFollowingRecipePages instance, IRecipeRegistration registration, int vaultLevel, RecipeType<?> type) {
+       // noop
     }
 }
