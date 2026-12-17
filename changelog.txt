@@ -106,3 +106,6 @@ Just Enough VH v1.11
  - Reworked Bounty Rewards
  - Added Greed Crystal Ingredients
  - Backend Code Improvements
+
+Just Enough VH v1.11.1
+ - Fix Statue Loot Categories
