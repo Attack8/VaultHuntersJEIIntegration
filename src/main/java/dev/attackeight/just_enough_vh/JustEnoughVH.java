@@ -31,8 +31,8 @@ public class JustEnoughVH {
         return ResourceLocation.fromNamespaceAndPath(JustEnoughVH.ID, path);
     }
 
-    public static boolean vaLoaded() {
-        return ModList.get().isLoaded("vaultadditions");
+    public static boolean wvLoaded() {
+        return ModList.get().isLoaded("woldsvaults");
     }
 
     public static class ModConfig {

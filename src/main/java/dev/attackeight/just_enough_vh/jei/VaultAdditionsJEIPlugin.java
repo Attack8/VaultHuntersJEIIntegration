@@ -1,14 +1,14 @@
 package dev.attackeight.just_enough_vh.jei;
 
-import io.github.a1qs.vaultadditions.config.Configs;
-import io.github.a1qs.vaultadditions.config.vault.AbstractStatueLootConfig;
-import io.github.a1qs.vaultadditions.init.ModBlocks;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.world.item.ItemStack;
+import xyz.iwolfking.woldsvaults.configs.Configs;
+import xyz.iwolfking.woldsvaults.configs.vault.AbstractStatueLootConfig;
+import xyz.iwolfking.woldsvaults.init.ModBlocks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +38,6 @@ public class VaultAdditionsJEIPlugin {
 		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_MEGA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT_MEGA.get()));
 		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_VAULT_STATUE, ModBlocks.LOOT_STATUE_VAULT.get()));
 	}
-
 
 	public static <T extends AbstractStatueLootConfig> List<LabeledLootInfo> getStatueLoot(T lootConfig) {
 		List<LabeledLootInfo> toReturn = new ArrayList<>();

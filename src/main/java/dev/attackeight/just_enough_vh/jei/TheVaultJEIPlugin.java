@@ -105,7 +105,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
             registration.addRecipeCatalyst(new ItemStack(ModItems.MATERIAL_BOX), MATERIAL_BOX);
         }
 
-        if (JustEnoughVH.vaLoaded()) {
+        if (JustEnoughVH.wvLoaded()) {
             VaultAdditionsJEIPlugin.registerStatueCatalysts(registration);
         }
     }
@@ -144,7 +144,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
         if (ModConfig.shouldShow()) {
             registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, MATERIAL_BOX, ModItems.MATERIAL_BOX));
         }
-        if (JustEnoughVH.vaLoaded()) {
+        if (JustEnoughVH.wvLoaded()) {
             VaultAdditionsJEIPlugin.registerStatueCategories(registration, guiHelper);
         }
 
@@ -188,7 +188,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
             registration.addRecipes(MATERIAL_BOX, getMaterialBoxLoot());
         }
 
-        if (JustEnoughVH.vaLoaded()) {
+        if (JustEnoughVH.wvLoaded()) {
             // Register Vault Additions recipes in a separate class to avoid ClassNotFoundException
             VaultAdditionsJEIPlugin.registerStatueRecipes(registration);
         }
