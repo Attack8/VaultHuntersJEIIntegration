@@ -96,19 +96,23 @@ public class JEIRecipeProvider {
     public static List<LabeledLootInfo> labelDefaultLootInfo(ResourceLocation location) {
         List<LabeledLootInfo> toReturn = new ArrayList<>();
         Set<ResourceLocation> lootTableKeys = getLootTableKeysForLootInfoGroup(location);
-        LootInfoConfig.LootInfo infoConfigLootInfo = ModConfigs.LOOT_INFO_CONFIG.getLootInfoMap().get(location);
-        lootTableKeys.forEach(lootTable -> {
-            List<ItemStack> itemStacks = new ArrayList<>();
-            LootTable lootTable1 = VaultRegistry.LOOT_TABLE.getKey(lootTable).get(Version.latest());
-            List<LootTable.Entry> entries = lootTable1.getEntries();
-            int idx = 1;
-            for (LootTable.Entry entry : entries) {
-                itemStacks.addAll(processLootTableEntry(entry, "Roll #" + idx + " ("+(entry.getRoll().getMin() == entry.getRoll().getMax() ? "" :entry.getRoll().getMin()+"x-")+entry.getRoll().getMax()+"x)"));
-                idx++;
-            }
-            Component label = new TextComponent("Level: " + infoConfigLootInfo.lootTableKeys.get(lootTable).getLevel() + "+");
-            toReturn.add(LabeledLootInfo.of(itemStacks, label, null));
-        });
+        try {
+            LootInfoConfig.LootInfo infoConfigLootInfo = ModConfigs.LOOT_INFO_CONFIG.getLootInfoMap().get(location);
+            lootTableKeys.forEach(lootTable -> {
+                List<ItemStack> itemStacks = new ArrayList<>();
+                LootTable lootTable1 = VaultRegistry.LOOT_TABLE.getKey(lootTable).get(Version.latest());
+                List<LootTable.Entry> entries = lootTable1.getEntries();
+                int idx = 1;
+                for (LootTable.Entry entry : entries) {
+                    itemStacks.addAll(processLootTableEntry(entry, "Roll #" + idx + " (" + (entry.getRoll().getMin() == entry.getRoll().getMax() ? "" : entry.getRoll().getMin() + "x-") + entry.getRoll().getMax() + "x)"));
+                    idx++;
+                }
+                Component label = new TextComponent("Level: " + infoConfigLootInfo.lootTableKeys.get(lootTable).getLevel() + "+");
+                toReturn.add(LabeledLootInfo.of(itemStacks, label, null));
+            });
+        } catch (Exception e) {
+            JustEnoughVH.LOGGER.error("Error adding loot info recipes for " + location + ": ", e);
+        }
 
         return toReturn;
     }
