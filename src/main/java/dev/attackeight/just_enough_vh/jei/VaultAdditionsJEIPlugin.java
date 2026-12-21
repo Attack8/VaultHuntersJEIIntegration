@@ -19,10 +19,10 @@ import static dev.attackeight.just_enough_vh.jei.TheVaultJEIPlugin.*;
 public class VaultAdditionsJEIPlugin {
 
 	public static void registerStatueCatalysts(IRecipeCatalystRegistration registration) {
-		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_ARENA.get()), VA_ARENA_STATUE);
-		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT.get()), VA_GIFT_STATUE);
-		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT_MEGA.get()), VA_MEGA_GIFT_STATUE);
-		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_VAULT.get()), VA_VAULT_STATUE);
+		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_ARENA), VA_ARENA_STATUE);
+		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT), VA_GIFT_STATUE);
+		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT_MEGA), VA_MEGA_GIFT_STATUE);
+		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_VAULT), VA_VAULT_STATUE);
 	}
 
 	public static void registerStatueRecipes(IRecipeRegistration registration) {
@@ -33,10 +33,10 @@ public class VaultAdditionsJEIPlugin {
 	}
 
 	public static void registerStatueCategories(IRecipeCategoryRegistration registration, IGuiHelper guiHelper) {
-		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_ARENA_STATUE, ModBlocks.LOOT_STATUE_ARENA.get()));
-		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT.get()));
-		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_MEGA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT_MEGA.get()));
-		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_VAULT_STATUE, ModBlocks.LOOT_STATUE_VAULT.get()));
+		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_ARENA_STATUE, ModBlocks.LOOT_STATUE_ARENA));
+		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT));
+		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_MEGA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT_MEGA));
+		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_VAULT_STATUE, ModBlocks.LOOT_STATUE_VAULT));
 	}
 
 	public static <T extends AbstractStatueLootConfig> List<LabeledLootInfo> getStatueLoot(T lootConfig) {
