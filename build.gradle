@@ -51,7 +51,7 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', "${mod_id}"
 
             mods {
-                the_vault_jei {
+                just_enough_vh {
                     source sourceSets.main
                 }
             }
@@ -71,7 +71,7 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', "${mod_id}"
 
             mods {
-                the_vault_jei {
+                just_enough_vh {
                     source sourceSets.main
                 }
             }
@@ -91,7 +91,7 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', "${mod_id}"
 
             mods {
-                the_vault_jei {
+                just_enough_vh {
                     source sourceSets.main
                 }
             }
@@ -111,7 +111,7 @@ minecraft {
             args '--mod', "${mod_id}", '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
 
             mods {
-                the_vault_jei {
+                just_enough_vh {
                     source sourceSets.main
                 }
             }
@@ -199,6 +199,7 @@ dependencies {
     runtimeOnly fg.deobf("curse.maven:easy-piglins-419372:3798287")
     runtimeOnly fg.deobf("curse.maven:ecologics-570463:4171283")
     implementation fg.deobf("curse.maven:geckolib-388172:4181370")
+    runtimeOnly fg.deobf("curse.maven:just-enough-resources-jer-240630:3831559")
     runtimeOnly fg.deobf("curse.maven:loot-beams-506757:3879829")
     runtimeOnly fg.deobf("curse.maven:mekanism-268560:3875976")
     runtimeOnly fg.deobf("curse.maven:modular-routers-250294:4984984")
