@@ -23,6 +23,7 @@ public class VaultAdditionsJEIPlugin {
 		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT), VA_GIFT_STATUE);
 		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_GIFT_MEGA), VA_MEGA_GIFT_STATUE);
 		registration.addRecipeCatalyst(new ItemStack(ModBlocks.LOOT_STATUE_VAULT), VA_VAULT_STATUE);
+		registration.addRecipeCatalyst(new ItemStack(iskallia.vault.init.ModBlocks.LOOT_STATUE), VA_OMEGA_STATUE);
 	}
 
 	public static void registerStatueRecipes(IRecipeRegistration registration) {
@@ -30,6 +31,7 @@ public class VaultAdditionsJEIPlugin {
 		registration.addRecipes(VA_GIFT_STATUE, getStatueLoot(Configs.STATUE_LOOT_GIFT));
 		registration.addRecipes(VA_MEGA_GIFT_STATUE, getStatueLoot(Configs.STATUE_LOOT_MEGA_GIFT));
 		registration.addRecipes(VA_VAULT_STATUE, getStatueLoot(Configs.STATUE_LOOT_VAULT));
+		registration.addRecipes(VA_OMEGA_STATUE, getStatueLoot(Configs.STATUE_LOOT_OMEGA));
 	}
 
 	public static void registerStatueCategories(IRecipeCategoryRegistration registration, IGuiHelper guiHelper) {
@@ -37,6 +39,7 @@ public class VaultAdditionsJEIPlugin {
 		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT));
 		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_MEGA_GIFT_STATUE, ModBlocks.LOOT_STATUE_GIFT_MEGA));
 		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_VAULT_STATUE, ModBlocks.LOOT_STATUE_VAULT));
+		registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, VA_OMEGA_STATUE, iskallia.vault.init.ModBlocks.LOOT_STATUE));
 	}
 
 	public static <T extends AbstractStatueLootConfig> List<LabeledLootInfo> getStatueLoot(T lootConfig) {

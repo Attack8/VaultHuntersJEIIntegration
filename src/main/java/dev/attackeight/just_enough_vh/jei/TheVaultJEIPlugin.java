@@ -71,6 +71,7 @@ public class TheVaultJEIPlugin implements IModPlugin {
     public static final RecipeType<LabeledLootInfo> VA_GIFT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_gift_statue", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> VA_MEGA_GIFT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_mega_gift_statue", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> VA_VAULT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_vault_statue", LabeledLootInfo.class);
+    public static final RecipeType<LabeledLootInfo> VA_OMEGA_STATUE = RecipeType.create(JustEnoughVH.ID, "va_omega_statue", LabeledLootInfo.class);
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
