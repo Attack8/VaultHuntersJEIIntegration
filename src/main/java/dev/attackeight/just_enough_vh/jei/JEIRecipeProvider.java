@@ -925,7 +925,7 @@ public class JEIRecipeProvider {
         return itemStacks;
     }
 
-    protected static ItemStack formatItemStack(ItemStack item, int amountMin, int amountMax, double weight, double totalWeight, @Nullable Integer amount) {
+    public static ItemStack formatItemStack(ItemStack item, int amountMin, int amountMax, double weight, double totalWeight, @Nullable Integer amount) {
         return formatItemStack(item, amountMin, amountMax, weight, totalWeight, amount, null);
     }
 
